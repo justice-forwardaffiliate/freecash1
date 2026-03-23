@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>freecash</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,500;0,600;0,700;0,800;0,900;1,700;1,800;1,900&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #0a0a0d;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      color: #fff;
+      /* warm edge glow */
+      box-shadow: inset 0 0 120px rgba(120, 20, 40, 0.35);
+    }
+
+    /* ─── PAGE TRANSITION ─── */
+    .page {
+      display: none;
+      flex-direction: column;
+      flex: 1;
+    }
+    .page.active {
+      display: flex;
+    }
+    .page.fade-out {
+      animation: fadeOut 0.25s ease forwards;
+    }
+    .page.fade-in {
+      animation: fadeIn 0.35s ease forwards;
+    }
+    @keyframes fadeOut {
+      from { opacity: 1; }
+      to   { opacity: 0; }
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to   { opacity: 1; }
+    }
+
+    /* ─── SHARED ─── */
+    .inner {
+      width: 100%;
+      max-width: 420px;
+      margin: 0 auto;
+      padding: 0 20px;
+    }
+
+    /* ─── PROGRESS BAR ─── */
+    .progress-wrap {
+      padding: 32px 20px 0;
+      max-width: 420px;
+      margin: 0 auto;
+      width: 100%;
+    }
+    .progress-label {
+      text-align: center;
+      font-size: 13px;
+      color: #777;
+      margin-bottom: 8px;
+    }
+    .progress-bar {
+      display: flex;
+      gap: 6px;
+    }
+    .progress-bar span {
+      height: 3px;
+      flex: 1;
+      border-radius: 2px;
+      background: #2a2a2a;
+    }
+    .progress-bar span.done {
+      background: #ff2d78;
+    }
+
+    /* ─── BADGE ─── */
+    .badge {
+      display: inline-block;
+      background: #ff2d78;
+      color: #fff;
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.13em;
+      text-transform: uppercase;
+      padding: 5px 14px;
+      border-radius: 50px;
+      margin-bottom: 16px;
+    }
+
+    /* ════════════════════════════
+       STEP 1
+    ════════════════════════════ */
+    #step1 main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 32px 0 60px;
+    }
+
+    .hero {
+      text-align: center;
+      margin-bottom: 28px;
+    }
+    .hero h1 {
+      font-size: clamp(46px, 11vw, 66px);
+      font-weight: 900;
+      font-style: italic;
+      color: #ff2d78;
+      line-height: 1.0;
+      letter-spacing: -0.02em;
+      margin-bottom: 14px;
+    }
+    .hero p {
+      font-size: 15px;
+      color: #999;
+      line-height: 1.65;
+      max-width: 310px;
+      margin: 0 auto;
+    }
+
+    /* Stats */
+    .stats {
+      display: flex;
+      gap: 10px;
+      width: 100%;
+      margin-bottom: 36px;
+    }
+    .stat-card {
+      flex: 1;
+      background: #131316;
+      border: 1px solid #222;
+      border-radius: 14px;
+      padding: 16px 8px;
+      text-align: center;
+    }
+    .stat-card .val {
+      font-size: 21px;
+      font-weight: 800;
+      color: #ff2d78;
+      margin-bottom: 4px;
+    }
+    .stat-card .lbl {
+      font-size: 11.5px;
+      color: #bbb;
+    }
+
+    /* Question */
+    .question {
+      font-size: 17px;
+      font-weight: 700;
+      color: #fff;
+      text-align: center;
+      margin-bottom: 16px;
+    }
+
+    /* Option cards */
+    .options {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      width: 100%;
+    }
+    .option-card {
+      background: #131316;
+      border: 1.5px solid #232326;
+      border-radius: 16px;
+      padding: 18px 18px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      cursor: pointer;
+      transition: border-color 0.2s, background 0.2s;
+      text-align: left;
+      width: 100%;
+      font-family: 'Inter', sans-serif;
+      color: inherit;
+      appearance: none;
+      -webkit-appearance: none;
+    }
+    .option-card:hover,
+    .option-card.selected {
+      border-color: #ff2d78;
+      background: #18080f;
+    }
+    .option-card:focus { outline: none; }
+
+    .radio-ring {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      border: 2px solid #555;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: border-color 0.2s;
+    }
+    .option-card:hover .radio-ring,
+    .option-card.selected .radio-ring {
+      border-color: #ff2d78;
+    }
+    .option-card.selected .radio-ring::after {
+      content: '';
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #ff2d78;
+    }
+    .opt-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: #fff;
+      margin-bottom: 3px;
+    }
+    .opt-sub {
+      font-size: 13px;
+      color: #777;
+    }
+
+    /* ════════════════════════════
+       STEP 2
+    ════════════════════════════ */
+    #step2 main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 32px 0 60px;
+    }
+
+    .hero2 {
+      text-align: center;
+      margin-bottom: 28px;
+    }
+    .hero2 h1 {
+      font-size: clamp(34px, 9vw, 52px);
+      font-weight: 900;
+      font-style: italic;
+      color: #ff2d78;
+      line-height: 1.1;
+      letter-spacing: -0.02em;
+      margin-bottom: 14px;
+    }
+    .hero2 p {
+      font-size: 15px;
+      color: #999;
+      line-height: 1.65;
+      max-width: 330px;
+      margin: 0 auto;
+    }
+
+    /* App icon block */
+    .app-block {
+      text-align: center;
+      margin-bottom: 24px;
+    }
+    .app-icon {
+      width: 72px;
+      height: 72px;
+      border-radius: 50%;
+      background: #22c55e;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 12px;
+      font-size: 30px;
+      color: #fff;
+      font-weight: 900;
+    }
+    .app-name {
+      font-size: 15px;
+      font-weight: 700;
+      color: #fff;
+      margin-bottom: 3px;
+    }
+    .app-sub {
+      font-size: 13px;
+      color: #777;
+    }
+
+    /* CTA Button */
+    .cta-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      width: 100%;
+      padding: 19px;
+      background: linear-gradient(90deg, #ff2d78 0%, #ff5c8a 100%);
+      color: #fff;
+      font-family: 'Inter', sans-serif;
+      font-size: 14.5px;
+      font-weight: 800;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      text-decoration: none;
+      border-radius: 14px;
+      border: none;
+      cursor: pointer;
+      box-shadow: 0 0 40px rgba(255, 45, 120, 0.45);
+      margin-bottom: 36px;
+      transition: box-shadow 0.2s, transform 0.15s;
+    }
+    .cta-btn:hover {
+      box-shadow: 0 0 55px rgba(255, 45, 120, 0.65);
+      transform: translateY(-1px);
+    }
+    .cta-btn:active { transform: translateY(0); }
+    .cta-arrow {
+      font-size: 18px;
+      line-height: 1;
+    }
+
+    /* Journey steps */
+    .journey-title {
+      font-size: 18px;
+      font-weight: 800;
+      color: #fff;
+      text-align: center;
+      margin-bottom: 22px;
+    }
+    .journey-steps {
+      display: flex;
+      flex-direction: column;
+      gap: 22px;
+      width: 100%;
+    }
+    .step-row {
+      display: flex;
+      gap: 14px;
+      align-items: flex-start;
+    }
+    .step-num {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: #ff2d78;
+      color: #fff;
+      font-size: 14px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+    .step-body .step-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: #fff;
+      margin-bottom: 4px;
+    }
+    .step-body .step-desc {
+      font-size: 13.5px;
+      color: #888;
+      line-height: 1.6;
+    }
+
+    /* ─── FOOTER ─── */
+    footer {
+      border-top: 1px solid #1c1c1f;
+      padding: 18px 20px;
+      text-align: center;
+    }
+    .footer-links {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 4px;
+      margin-bottom: 7px;
+    }
+    .footer-links a {
+      color: #555;
+      text-decoration: none;
+      font-size: 12px;
+    }
+    .footer-links a:hover { color: #aaa; }
+    .footer-links .sep { color: #333; font-size: 12px; }
+    .footer-copy { font-size: 11.5px; color: #444; }
+  </style>
+</head>
+<body>
+
+  <!-- ═══════════ STEP 1 ═══════════ -->
+  <div class="page active" id="step1">
+
+    <div class="progress-wrap">
+      <div class="progress-label">Step 1 of 2</div>
+      <div class="progress-bar">
+        <span class="done"></span>
+        <span></span>
+      </div>
+    </div>
+
+    <main>
+      <div class="inner">
+
+        <div class="hero">
+          <span class="badge">Exclusive Offer</span>
+          <h1>Get Paid to Scroll</h1>
+          <p>Earn up to $3,000 per offer by testing apps, games &amp; completing surveys. Instant cashouts available!</p>
+        </div>
+
+        <div class="stats">
+          <div class="stat-card">
+            <div class="val">500K+</div>
+            <div class="lbl">Active Users</div>
+          </div>
+          <div class="stat-card">
+            <div class="val">$500</div>
+            <div class="lbl">Per Day</div>
+          </div>
+          <div class="stat-card">
+            <div class="val">Instant</div>
+            <div class="lbl">Payments</div>
+          </div>
+        </div>
+
+        <p class="question">Are you over 21 years old?</p>
+
+        <div class="options">
+          <button class="option-card" onclick="chooseOption(this)">
+            <div class="radio-ring"></div>
+            <div>
+              <div class="opt-title">Yes, I'm over 21</div>
+              <div class="opt-sub">Perfect! You're eligible for all offers and rewards.</div>
+            </div>
+          </button>
+
+          <button class="option-card" onclick="chooseOption(this)">
+            <div class="radio-ring"></div>
+            <div>
+              <div class="opt-title">No, I'm under 21</div>
+              <div class="opt-sub">We have special offers available for you!</div>
+            </div>
+          </button>
+        </div>
+
+      </div>
+    </main>
+
+    <footer>
+      <div class="footer-links">
+        <a href="#">Privacy Policy</a><span class="sep"> | </span>
+        <a href="#">Terms &amp; Conditions</a><span class="sep"> | </span>
+        <a href="#">Contact Us</a><span class="sep"> | </span>
+        <a href="#">Disclaimer</a>
+      </div>
+      <p class="footer-copy">&copy; 2026 Fat Cat Media Group. All rights reserved.</p>
+    </footer>
+
+  </div><!-- /step1 -->
+
+
+  <!-- ═══════════ STEP 2 ═══════════ -->
+  <div class="page" id="step2">
+
+    <div class="progress-wrap">
+      <div class="progress-label">Step 2 of 2</div>
+      <div class="progress-bar">
+        <span class="done"></span>
+        <span class="done"></span>
+      </div>
+    </div>
+
+    <main>
+      <div class="inner">
+
+        <div class="hero2">
+          <span class="badge">Ready to Earn!</span>
+          <h1>Start Earning With Freecash</h1>
+          <p>Your device is perfect for Freecash! Complete registration to start testing apps, games &amp; surveys with instant cashouts.</p>
+        </div>
+
+        <div class="app-block">
+          <div class="app-icon">$</div>
+          <div class="app-name">Freecash App</div>
+          <div class="app-sub">Free to install &bull; Start earning instantly</div>
+        </div>
+
+        <a class="cta-btn" href="https://trksy.org/aff_c?offer_id=3531&aff_id=2778">
+          START EARNING NOW <span class="cta-arrow">→</span>
+        </a>
+
+        <p class="journey-title">Your Earning Journey</p>
+
+        <div class="journey-steps">
+          <div class="step-row">
+            <div class="step-num">1</div>
+            <div class="step-body">
+              <div class="step-title">Join Freecash</div>
+              <div class="step-desc">Register your account to access thousands of high-paying offers.</div>
+            </div>
+          </div>
+          <div class="step-row">
+            <div class="step-num">2</div>
+            <div class="step-body">
+              <div class="step-title">Get Paid to Scroll</div>
+              <div class="step-desc">Simply scroll through content you already love and watch your earnings grow. Make $500 a day from home!</div>
+            </div>
+          </div>
+          <div class="step-row">
+            <div class="step-num">3</div>
+            <div class="step-body">
+              <div class="step-title">Instant Payments</div>
+              <div class="step-desc">Cash out instantly via PayPal, Bitcoin, or gift cards. No minimum withdrawal!</div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </main>
+
+    <footer>
+      <div class="footer-links">
+        <a href="#">Privacy Policy</a><span class="sep"> | </span>
+        <a href="#">Terms &amp; Conditions</a><span class="sep"> | </span>
+        <a href="#">Contact Us</a><span class="sep"> | </span>
+        <a href="#">Disclaimer</a>
+      </div>
+      <p class="footer-copy">&copy; 2026 Fat Cat Media Group. All rights reserved.</p>
+    </footer>
+
+  </div><!-- /step2 -->
+
+
+  <script>
+    function chooseOption(el) {
+      // highlight selected option
+      document.querySelectorAll('.option-card').forEach(c => c.classList.remove('selected'));
+      el.classList.add('selected');
+
+      // fade out step 1, fade in step 2
+      const s1 = document.getElementById('step1');
+      const s2 = document.getElementById('step2');
+
+      s1.classList.add('fade-out');
+      setTimeout(() => {
+        s1.classList.remove('active', 'fade-out');
+        s2.classList.add('active', 'fade-in');
+        setTimeout(() => s2.classList.remove('fade-in'), 400);
+        window.scrollTo(0, 0);
+      }, 250);
+    }
+  </script>
+
+</body>
+</html>
